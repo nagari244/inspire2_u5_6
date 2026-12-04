@@ -165,6 +165,13 @@ mark.pqp{background:none;color:inherit}
 .fi .fc-var b{color:var(--violet)}
 .fi .fc-n{position:static;align-self:flex-start}
 .fc-ctrl{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+.l-court{display:none}
+.pn{margin-left:-3px}
+@media (max-width:400px){
+  .fc-nav{flex-wrap:nowrap}
+  .fc-ctrl .btn{padding:8px 12px}
+  .l-long{display:none} .l-court{display:inline}
+}
 .fc-count{font-weight:700;color:var(--muted)}
 
 /* partie 5 : dialogues */
@@ -390,10 +397,10 @@ footer{max-width:900px;margin:0 auto;padding:0 16px 30px;color:var(--muted);font
         <div class="fc-face fc-back" id="fiBack"></div>
       </div>
     </div>
-    <div class="fc-ctrl">
-      <button type="button" class="btn ghost" id="fiPrev">← Précédente</button>
+    <div class="fc-ctrl fc-nav">
+      <button type="button" class="btn ghost" id="fiPrev" aria-label="Précédente">← <span class="l-long">Précédente</span><span class="l-court">Préc.</span></button>
       <span class="fc-count" id="fiCount" aria-live="polite"></span>
-      <button type="button" class="btn ghost" id="fiNext">Suivante →</button>
+      <button type="button" class="btn ghost" id="fiNext" aria-label="Suivante"><span class="l-long">Suivante</span><span class="l-court">Suiv.</span> →</button>
     </div>
     <div class="fc-ctrl" style="justify-content:center">
       <button type="button" class="btn primary" id="fiFlip">Retourner la carte</button>
@@ -615,10 +622,10 @@ footer{max-width:900px;margin:0 auto;padding:0 16px 30px;color:var(--muted);font
         <div class="fc-face fc-back" id="fcBack"></div>
       </div>
     </div>
-    <div class="fc-ctrl">
-      <button type="button" class="btn ghost" id="fcPrev">← Précédente</button>
+    <div class="fc-ctrl fc-nav">
+      <button type="button" class="btn ghost" id="fcPrev" aria-label="Précédente">← <span class="l-long">Précédente</span><span class="l-court">Préc.</span></button>
       <span class="fc-count" id="fcCount" aria-live="polite"></span>
-      <button type="button" class="btn ghost" id="fcNext">Suivante →</button>
+      <button type="button" class="btn ghost" id="fcNext" aria-label="Suivante"><span class="l-long">Suivante</span><span class="l-court">Suiv.</span> →</button>
     </div>
     <div class="fc-ctrl" style="justify-content:center">
       <button type="button" class="btn primary" id="fcFlip">Retourner la fiche</button>
@@ -838,12 +845,15 @@ function renderFill(ex, body){
   ex.items.forEach((it,i)=>{
     const div = document.createElement("div"); div.className = "item";
     let html = ex.num ? '<span class="num">'+(i+1)+'.</span> ' : "";
-    it.t.split(/\[\[(.*?)\]\]/).forEach((p,k)=>{
-      if(k%2===0){ html += p; return; }
+    const parts = it.t.split(/\[\[(.*?)\]\]/);
+    parts.forEach((p,k)=>{
+      if(k%2===0){ html += (k>0 ? p.replace(/^\s?[.,;:!?…»)]+/,"") : p); return; }
       const b = parseBlank(p);
       const w = Math.max(6, Math.max(...b.alts.map(a=>a.length))+2);
+      /* la ponctuation qui suit le trou reste collée à lui (pas de point seul en début de ligne) */
+      const m = (parts[k+1]||"").match(/^\s?[.,;:!?…»)]+/), punct = m ? '<span class="pn">'+m[0].replace(/^\s/,"\u00a0")+'</span>' : "";
       html += '<span class="bw"><input class="blank" type="text" style="width:'+w+'ch" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-alts="'+b.alts.join("|")+'" aria-label="'+(b.hint||"réponse")+'">'
-           + (b.hint ? '<span class="hint">('+b.hint+')</span>' : "") + '<span class="fb"></span></span>';
+           + (b.hint ? '<span class="hint">('+b.hint+')</span>' : "") + punct + '<span class="fb"></span></span>';
     });
     if(it.note) html += '<div class="note" hidden>💡 '+it.note+'</div>';
     if(it.info) html += '<div class="info" hidden>ℹ️ '+it.info+'</div>';
